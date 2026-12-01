@@ -31,3 +31,10 @@ body {
   font-weight: bold;
   margin-right: 24px;
 }
+/* app/globals.css（末尾に追加） */
+.footer {
+  text-align: center;
+  padding: 24px 0;
+  color: #666;
+}
+
