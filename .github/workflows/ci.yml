@@ -74,7 +74,10 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Build（GitHub Pages 向けの静的書き出し）
-        run: npm run build
+        run: |
+          mv app/api/tasks/route.js app/api/tasks/route.js.disabled
+          trap 'mv app/api/tasks/route.js.disabled app/api/tasks/route.js' EXIT
+          npm run build
         env:
           GITHUB_PAGES: 'true'
           NEXT_PUBLIC_APP_NAME: ${{ vars.APP_NAME }}
