@@ -1,9 +1,10 @@
 
+
 const isGitHubPages = process.env.GITHUB_PAGES === 'true'
 
 const nextConfig = {
-  output: 'export',
   ...(isGitHubPages && {
+    output: 'export',
     basePath: '/todo-app1201',
     images: {
       unoptimized: true,
@@ -12,4 +13,5 @@ const nextConfig = {
 }
 
 export default nextConfig
+
 
