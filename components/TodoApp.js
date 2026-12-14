@@ -14,10 +14,25 @@ import {
   deleteTodo,
   editTodo,
   filterTodos,
-  toggleTodo
+  toggleTodo,
 } from '@/lib/todos'
 
 import { loadTodos, saveTodos } from '@/lib/storage'
+
+// Send changes to the API without interrupting the local app.
+function syncWithApi(method, body) {
+  if (typeof fetch !== 'function') return
+
+  fetch('/api/tasks', {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  }).catch(() => {
+    // The app continues working with localStorage if the API is unavailable.
+  })
+}
 
 export default function TodoApp() {
   const [todos, setTodos] = useState(loadTodos)
@@ -28,28 +43,66 @@ export default function TodoApp() {
   }, [todos])
 
   function handleAdd(text) {
-    setTodos(addTodo(todos, text))
+    const updatedTodos = addTodo(todos, text)
+    const newTodo = updatedTodos[updatedTodos.length - 1]
+
+    setTodos(updatedTodos)
+
+    syncWithApi('POST', {
+      id: newTodo.id,
+      text: newTodo.text,
+    })
   }
 
   function handleToggle(id) {
+    const target = todos.find((todo) => todo.id === id)
+    if (!target) return
+
     setTodos(toggleTodo(todos, id))
+
+    syncWithApi('PATCH', {
+      id,
+      done: !target.done,
+    })
   }
 
   function handleDelete(id) {
     setTodos(deleteTodo(todos, id))
+
+    syncWithApi('DELETE', { id })
   }
 
   function handleEdit(id, text) {
-    setTodos(editTodo(todos, id, text))
+    const trimmed = text.trim()
+    if (trimmed === '') return
+
+    setTodos(editTodo(todos, id, trimmed))
+
+    syncWithApi('PATCH', {
+      id,
+      text: trimmed,
+    })
   }
 
   function handleClearDone() {
     if (!window.confirm('完了済みの TODO を削除しますか？')) return
+
+    const completedTodos = todos.filter((todo) => todo.done)
+
     setTodos(clearDone(todos))
+
+    completedTodos.forEach((todo) => {
+      syncWithApi('DELETE', { id: todo.id })
+    })
   }
 
   function clearAll() {
     if (!window.confirm('すべての TODO を削除しますか？')) return
+
+    todos.forEach((todo) => {
+      syncWithApi('DELETE', { id: todo.id })
+    })
+
     setTodos([])
   }
 
